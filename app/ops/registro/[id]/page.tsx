@@ -105,7 +105,7 @@ export default function RegistroDetailPage() {
             <div className="grid grid-cols-2 gap-8 text-sm">
               <div>
                 <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider">ID do Registro</p>
-                <p className="font-mono text-lg font-bold text-orange-600 mt-1">{registro.id}</p>
+                <p className="font-mono text-lg font-bold text-brand mt-1">{registro.id}</p>
               </div>
               <div>
                 <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider">Número CNJ</p>
@@ -172,7 +172,7 @@ export default function RegistroDetailPage() {
                 </div>
                 <div className="border-t border-neutral-200 pt-4">
                   <p className="text-xs text-neutral-600 uppercase tracking-wider font-medium">Hash do Registro (SHA-256)</p>
-                  <code className="text-xs font-mono text-orange-700 mt-2 block break-all font-bold">{registro.hash_registro}</code>
+                  <code className="text-xs font-mono text-brand-secondary mt-2 block break-all font-bold">{registro.hash_registro}</code>
                   <p className="text-xs text-neutral-500 mt-2">
                     Certifica a integridade de todos os dados deste registro. Qualquer alteração invalidaria este hash.
                   </p>

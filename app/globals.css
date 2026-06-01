@@ -4,69 +4,69 @@
 
 @layer base {
   :root {
-    /* Superfícies */
-    --background: 0 0% 100%;
-    --foreground: 240 5% 10%;
+    /* Superfícies, Off White #ECEFF3 conforme Brand Book SBK 2026 */
+    --background: 218 18% 94%;
+    --foreground: 174 93% 11%;
 
     --card: 0 0% 100%;
-    --card-foreground: 240 5% 10%;
+    --card-foreground: 174 93% 11%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 240 5% 10%;
+    --popover-foreground: 174 93% 11%;
 
-    /* Primária: verde marca #023631 */
+    /* Primária, Verde Escuro #023631 */
     --primary: 174 93% 11%;
     --primary-foreground: 0 0% 100%;
 
-    /* Secundária: cinza neutro leve */
-    --secondary: 0 0% 96%;
-    --secondary-foreground: 240 5% 10%;
+    /* Secundária, Ciano Escuro #075056 */
+    --secondary: 184 84% 18%;
+    --secondary-foreground: 0 0% 100%;
 
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 45%;
+    --muted: 218 18% 90%;
+    --muted-foreground: 174 30% 28%;
 
-    --accent: 0 0% 94%;
-    --accent-foreground: 240 5% 10%;
+    --accent: 184 60% 92%;
+    --accent-foreground: 174 93% 11%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 98%;
 
     /* Estrutura */
-    --border: 0 0% 90%;
-    --input: 0 0% 90%;
+    --border: 218 14% 86%;
+    --input: 218 14% 86%;
     --ring: 174 93% 11%;
 
-    --radius: 0.375rem;
+    --radius: 0.5rem;
   }
 
   .dark {
-    --background: 240 5% 7%;
+    --background: 174 93% 8%;
     --foreground: 0 0% 96%;
 
-    --card: 240 5% 9%;
+    --card: 174 80% 10%;
     --card-foreground: 0 0% 96%;
 
-    --popover: 240 5% 9%;
+    --popover: 174 80% 10%;
     --popover-foreground: 0 0% 96%;
 
     --primary: 174 93% 11%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 240 4% 16%;
+    --secondary: 184 84% 18%;
     --secondary-foreground: 0 0% 96%;
 
-    --muted: 240 4% 16%;
-    --muted-foreground: 0 0% 62%;
+    --muted: 174 40% 16%;
+    --muted-foreground: 0 0% 75%;
 
-    --accent: 240 4% 16%;
+    --accent: 184 40% 18%;
     --accent-foreground: 0 0% 96%;
 
-    --destructive: 0 62% 31%;
+    --destructive: 0 62% 41%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 240 4% 16%;
-    --input: 240 4% 16%;
-    --ring: 174 60% 30%;
+    --border: 174 30% 18%;
+    --input: 174 30% 18%;
+    --ring: 184 84% 30%;
   }
 }
 
@@ -77,5 +77,12 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-semibold tracking-tight;
+    color: hsl(var(--primary));
+  }
+  strong, b {
+    @apply font-semibold;
   }
 }

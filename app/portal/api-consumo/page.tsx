@@ -603,18 +603,24 @@ function WebhooksTab() {
 function DocumentationTab() {
   return (
     <div className="space-y-8">
-      <div className="bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg p-8 text-white">
-        <h2 className="text-3xl font-bold mb-2">
+      <div
+        className="rounded-lg p-8 text-white"
+        style={{
+          background:
+            'linear-gradient(135deg, #023631 0%, #075056 100%)',
+        }}
+      >
+        <h2 className="text-3xl font-semibold mb-2 text-white">
           Documentação da API
         </h2>
-        <p className="text-blue-100 mb-6">
+        <p className="text-white/80 mb-6 font-light">
           Guias completos, exemplos de código e referência de API
         </p>
         <a
           href="https://developer.sbk.com.br"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 px-6 py-3 bg-white text-blue-600 rounded-lg font-semibold hover:bg-blue-50 transition-colors"
+          className="inline-flex items-center gap-2 px-6 py-3 bg-white text-brand rounded-md font-semibold hover:bg-brand-offwhite transition-colors"
         >
           Acessar documentação
           <ExternalLink size={18} />
@@ -639,11 +645,11 @@ function DocumentationTab() {
             </div>
           </div>
 
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <div className="bg-brand-subtle border border-brand/20 rounded-lg p-4">
             <div className="flex gap-3">
-              <AlertCircle size={18} className="text-blue-600 flex-shrink-0 mt-0.5" />
-              <div className="text-sm text-blue-800">
-                Substitua <code className="bg-blue-100 px-1 rounded">{'{id}'}</code> pelo ID do documento e use sua chave de API.
+              <AlertCircle size={18} className="text-brand flex-shrink-0 mt-0.5" />
+              <div className="text-sm text-brand">
+                Substitua <code className="bg-white px-1 rounded font-mono">{'{id}'}</code> pelo ID do documento e use sua chave de API.
               </div>
             </div>
           </div>
@@ -655,7 +661,7 @@ function DocumentationTab() {
             <li>
               <a
                 href="https://developer.sbk.com.br/docs/authentication"
-                className="text-blue-600 hover:underline flex items-center gap-2"
+                className="text-brand hover:text-brand-secondary hover:underline flex items-center gap-2"
               >
                 Autenticação <ExternalLink size={14} />
               </a>
@@ -663,7 +669,7 @@ function DocumentationTab() {
             <li>
               <a
                 href="https://developer.sbk.com.br/docs/documents"
-                className="text-blue-600 hover:underline flex items-center gap-2"
+                className="text-brand hover:text-brand-secondary hover:underline flex items-center gap-2"
               >
                 API de Documentos <ExternalLink size={14} />
               </a>
@@ -671,7 +677,7 @@ function DocumentationTab() {
             <li>
               <a
                 href="https://developer.sbk.com.br/docs/webhooks"
-                className="text-blue-600 hover:underline flex items-center gap-2"
+                className="text-brand hover:text-brand-secondary hover:underline flex items-center gap-2"
               >
                 Configurar Webhooks <ExternalLink size={14} />
               </a>
@@ -679,7 +685,7 @@ function DocumentationTab() {
             <li>
               <a
                 href="https://developer.sbk.com.br/docs/errors"
-                className="text-blue-600 hover:underline flex items-center gap-2"
+                className="text-brand hover:text-brand-secondary hover:underline flex items-center gap-2"
               >
                 Tratamento de Erros <ExternalLink size={14} />
               </a>
