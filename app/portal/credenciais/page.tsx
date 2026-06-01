@@ -342,8 +342,8 @@ function StatusBadge({ status }: { status: string }) {
       label: 'Expirado',
     },
     inválido: {
-      bg: 'bg-orange-100',
-      text: 'text-orange-700',
+      bg: 'bg-brand-subtle',
+      text: 'text-brand-secondary',
       label: 'Inválido',
     },
     aguardando: {

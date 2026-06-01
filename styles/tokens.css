@@ -9,11 +9,14 @@
 */
 
 :root {
-  /* ─── Marca ──────────────────────────────────────── */
-  --color-brand-default:    #023631;
+  /* ─── Marca, Brand Book SBK 2026 ─────────────────── */
+  --color-brand-default:    #023631; /* Verde Escuro, dominante */
+  --color-brand-secondary:  #075056; /* Ciano Escuro */
   --color-brand-hover:      #075056;
+  --color-brand-deep:       #012824; /* Verde profundo, gradiente sidebar /ops */
   --color-brand-light:      #0a7a82;
   --color-brand-subtle:     #e6f0ef;
+  --color-brand-offwhite:   #ECEFF3; /* Off White, fundo padrão */
   --color-brand-foreground: #ffffff;
 
   /* ─── Neutros (Tailwind neutral) ─────────────────── */
@@ -76,7 +79,7 @@
   --status-falha-entrega-ring: var(--color-warning);
 
   /* ─── Tipografia ─────────────────────────────────── */
-  --font-sans:   var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans:   var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono:   ui-monospace, "Cascadia Code", "Fira Code", monospace;
 
   --text-2xs:  0.625rem;  /* 10px */

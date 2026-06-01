@@ -107,7 +107,7 @@ export default function RegistroPage() {
       accessorKey: 'id',
       header: 'ID do Registro',
       cell: ({ row }) => (
-        <code className="text-xs font-semibold text-orange-600">{row.original.id}</code>
+        <code className="text-xs font-semibold text-brand">{row.original.id}</code>
       ),
     },
     {
@@ -203,7 +203,7 @@ export default function RegistroPage() {
     <div className="flex flex-col gap-6">
       <div>
         <div className="flex items-center gap-2 mb-2">
-          <FileText className="w-5 h-5 text-orange-600" />
+          <FileText className="w-5 h-5 text-brand" />
           <h1 className="text-3xl font-bold text-neutral-900">Registros Imutáveis</h1>
         </div>
         <p className="text-sm text-neutral-600">
@@ -223,7 +223,7 @@ export default function RegistroPage() {
                 <select
                   value={filtroCliente}
                   onChange={(e) => setFiltroCliente(e.target.value)}
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full px-3 py-2 border border-neutral-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-brand"
                 >
                   <option value="">Todos</option>
                   {clientes.map((cliente) => (
@@ -241,7 +241,7 @@ export default function RegistroPage() {
                 <select
                   value={filtroFonte}
                   onChange={(e) => setFiltroFonte(e.target.value)}
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full px-3 py-2 border border-neutral-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-brand"
                 >
                   <option value="">Todos</option>
                   {fontes.map((fonte) => (
@@ -259,7 +259,7 @@ export default function RegistroPage() {
                 <select
                   value={filtroPeriodo}
                   onChange={(e) => setFiltroPeriodo(e.target.value)}
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full px-3 py-2 border border-neutral-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-brand"
                 >
                   <option value="">Todos</option>
                   <option value="hoje">Hoje</option>
@@ -275,7 +275,7 @@ export default function RegistroPage() {
                 <select
                   value={filtroCanal}
                   onChange={(e) => setFiltroCanal(e.target.value)}
-                  className="w-full px-3 py-2 border border-neutral-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full px-3 py-2 border border-neutral-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-brand"
                 >
                   <option value="">Todos</option>
                   {canais.map((canal) => (

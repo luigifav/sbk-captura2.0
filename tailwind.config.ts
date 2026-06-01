@@ -18,7 +18,7 @@ const config: Config = {
     },
     extend: {
       fontFamily: {
-        sans: ["var(--font-inter)", ...fontFamily.sans],
+        sans: ["var(--font-jakarta)", ...fontFamily.sans],
       },
       colors: {
         // shadcn/ui CSS-variable tokens (mantidos para compatibilidade)
@@ -56,12 +56,15 @@ const config: Config = {
           foreground: "hsl(var(--card-foreground))",
         },
 
-        // Paleta de marca
+        // Paleta de marca, Brand Book SBK 2026
         brand: {
           DEFAULT: "#023631",
+          secondary: "#075056",
           hover: "#075056",
+          deep: "#012824",
           light: "#0a7a82",
           subtle: "#e6f0ef",
+          offwhite: "#ECEFF3",
           foreground: "#ffffff",
         },
 
