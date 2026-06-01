@@ -494,27 +494,43 @@ export default function DocumentosPage() {
               </div>
             </div>
 
-            <div className="p-6 border-t flex gap-2">
-              <Button
-                size="sm"
-                className="flex-1 gap-2"
-                onClick={() => {
-                  const link = document.createElement('a');
-                  link.href = '#';
-                  link.download = `${selectedDoc.cnj}.pdf`;
-                  link.click();
-                }}
-              >
-                <Download className="h-4 w-4" />
-                Download PDF
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setSelectedDoc(null)}
-              >
-                Fechar
-              </Button>
+            <div className="p-6 border-t space-y-3">
+              <div className="bg-brand-subtle border border-brand/15 rounded-md p-3 flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-semibold text-brand">
+                    Status de monitoramento
+                  </p>
+                  <p className="text-[11px] text-brand/70 font-light">
+                    Não monitorando este processo.
+                  </p>
+                </div>
+                <Button size="sm" className="gap-1.5">
+                  Ativar Monitoramento
+                </Button>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="flex-1 gap-2"
+                  onClick={() => {
+                    const link = document.createElement('a');
+                    link.href = '#';
+                    link.download = `${selectedDoc.cnj}.pdf`;
+                    link.click();
+                  }}
+                >
+                  <Download className="h-4 w-4" />
+                  Download PDF
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSelectedDoc(null)}
+                >
+                  Fechar
+                </Button>
+              </div>
             </div>
           </div>
         </div>

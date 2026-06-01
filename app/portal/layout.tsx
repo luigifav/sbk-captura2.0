@@ -7,11 +7,11 @@ import {
   ChevronDown,
   LogOut,
   Inbox,
-  BarChart3,
+  Activity,
   FileText,
   AlertCircle,
   Code2,
-  Lock,
+  Tag,
   Settings,
   ChevronLeft,
   Home,
@@ -20,12 +20,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const navItems = [
+  { icon: Tag, label: 'Busca por Termos', href: '/portal/busca-termos' },
   { icon: Inbox, label: 'Caixa de Entrada', href: '/portal/caixa-entrada', badge: 5 },
-  { icon: BarChart3, label: 'Monitoramento', href: '/portal/monitoramento' },
+  { icon: Activity, label: 'Monitoramento', href: '/portal/monitoramento' },
   { icon: FileText, label: 'Documentos', href: '/portal/documentos' },
   { icon: AlertCircle, label: 'Alertas', href: '/portal/alertas' },
-  { icon: Code2, label: 'API e Consumo', href: '/portal/api-consumo' },
-  { icon: Lock, label: 'Credenciais PDPJ', href: '/portal/credenciais' },
+  { icon: Code2, label: 'API e Integração', href: '/portal/api-consumo' },
   { icon: Settings, label: 'Conta e Plano', href: '/portal/conta' },
 ];
 

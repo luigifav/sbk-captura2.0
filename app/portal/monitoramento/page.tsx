@@ -1,508 +1,551 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import {
-  Plus,
   Pause,
   Play,
   Trash2,
-  Edit2,
-  Clock,
-  AlertCircle,
+  Upload,
+  Search,
   X,
-  Check,
+  FileText,
+  Calendar,
+  Activity,
+  ChevronRight,
+  AlertCircle,
+  CheckCircle2,
+  XCircle,
+  Download,
 } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow, format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { mockMonitoramentos, Monitoramento } from '@/lib/mocks/monitoramentos';
+import { Timeline } from '@/components/ui/timeline';
+import { EmptyState } from '@/components/ui/empty-state';
 
-interface ResultadoRecente {
+type StatusMon = 'ativo' | 'pausado' | 'encerrado';
+
+interface ProcessoMonitorado {
   id: string;
-  termo: string;
-  processo_cnj: string;
+  cnj: string;
   tribunal: string;
-  data_match: Date;
+  status: StatusMon;
+  ativado_em: Date;
+  total_andamentos: number;
+  ultimo_andamento_em: Date;
+  ultimo_andamento_tipo: string;
+  origem: 'caixa-entrada' | 'documentos' | 'upload';
+}
+
+interface Andamento {
+  id: string;
+  data: Date;
+  tipo: string;
+  descricao: string;
   fonte: string;
+  tem_documento: boolean;
 }
 
-interface NovoMonitoramento {
-  termo: string;
-  fontes: string[];
-  frequencia: 'real-time' | 'horaria' | 'diaria' | '4h';
-  notificar_email: boolean;
-  notificar_whatsapp: boolean;
-}
+const MOCK_PROCESSOS: ProcessoMonitorado[] = [
+  {
+    id: 'm-001',
+    cnj: '0001234-56.2024.8.26.0100',
+    tribunal: 'TJ-SP',
+    status: 'ativo',
+    ativado_em: new Date(Date.now() - 30 * 24 * 3600 * 1000),
+    total_andamentos: 14,
+    ultimo_andamento_em: new Date(Date.now() - 2 * 3600 * 1000),
+    ultimo_andamento_tipo: 'Intimação',
+    origem: 'caixa-entrada',
+  },
+  {
+    id: 'm-002',
+    cnj: '0008765-43.2024.8.19.0001',
+    tribunal: 'TJ-RJ',
+    status: 'ativo',
+    ativado_em: new Date(Date.now() - 60 * 24 * 3600 * 1000),
+    total_andamentos: 28,
+    ultimo_andamento_em: new Date(Date.now() - 1 * 24 * 3600 * 1000),
+    ultimo_andamento_tipo: 'Despacho',
+    origem: 'upload',
+  },
+  {
+    id: 'm-003',
+    cnj: '0005678-90.2023.5.02.0011',
+    tribunal: 'TRT-2',
+    status: 'pausado',
+    ativado_em: new Date(Date.now() - 120 * 24 * 3600 * 1000),
+    total_andamentos: 7,
+    ultimo_andamento_em: new Date(Date.now() - 15 * 24 * 3600 * 1000),
+    ultimo_andamento_tipo: 'Sentença',
+    origem: 'documentos',
+  },
+  {
+    id: 'm-004',
+    cnj: '0009999-11.2024.8.13.0001',
+    tribunal: 'TJ-MG',
+    status: 'ativo',
+    ativado_em: new Date(Date.now() - 5 * 24 * 3600 * 1000),
+    total_andamentos: 3,
+    ultimo_andamento_em: new Date(Date.now() - 6 * 3600 * 1000),
+    ultimo_andamento_tipo: 'Citação',
+    origem: 'caixa-entrada',
+  },
+];
 
-const FONTES_DISPONIVEIS = ['PDPJ', 'DJE', 'TJ-SP', 'TJ-RJ', 'TJ-MG', 'TJ-BA'];
-
-const gerarResultadosRecentes = (): ResultadoRecente[] => {
-  const resultados: ResultadoRecente[] = [];
-  let id = 0;
-
-  mockMonitoramentos.forEach((mon) => {
-    const matchesTotal = mon.total_matches_7d;
-    const processos = [
-      '0000001-95.2024.8.26.0100',
-      '0000002-95.2024.8.26.0100',
-      '0000003-95.2024.8.26.0100',
-      '0000004-95.2024.8.26.0100',
-      '0000005-95.2024.8.26.0100',
-    ];
-    const tribunais = ['TJ-SP', 'TJ-RJ', 'TJ-MG', 'TJ-BA'];
-
-    for (let i = 0; i < Math.min(matchesTotal, 5); i++) {
-      resultados.push({
-        id: `res-${String(id).padStart(4, '0')}`,
-        termo: mon.termo,
-        processo_cnj: processos[i % processos.length],
-        tribunal: tribunais[i % tribunais.length],
-        data_match: new Date(
-          Date.now() - Math.random() * 7 * 24 * 60 * 60 * 1000
-        ),
-        fonte: mon.fontes_ativadas[
-          Math.floor(Math.random() * mon.fontes_ativadas.length)
-        ],
-      });
-      id++;
-    }
-  });
-
-  return resultados.sort(
-    (a, b) => b.data_match.getTime() - a.data_match.getTime()
-  );
+const gerarAndamentos = (cnj: string): Andamento[] => {
+  const tipos = ['Citação', 'Intimação', 'Despacho', 'Sentença', 'Decisão'];
+  return Array.from({ length: 8 }, (_, i) => ({
+    id: `and-${cnj}-${i}`,
+    data: new Date(Date.now() - (i + 1) * 4 * 24 * 3600 * 1000),
+    tipo: tipos[i % tipos.length],
+    descricao: `Movimentação ${i + 1} registrada no processo ${cnj}.`,
+    fonte: ['PDPJ', 'DJE', 'TJ'][i % 3],
+    tem_documento: i % 2 === 0,
+  }));
 };
 
 export default function MonitoramentoPage() {
-  const [aba, setAba] = useState<'termos' | 'resultados'>('termos');
-  const [monitoramentos, setMonitoramentos] = useState<Monitoramento[]>(
-    mockMonitoramentos.filter((m) => m.status !== 'excluido')
-  );
-  const [resultadosRecentes] = useState<ResultadoRecente[]>(
-    gerarResultadosRecentes()
-  );
-  const [showModal, setShowModal] = useState(false);
-  const [novoMonitoramento, setNovoMonitoramento] = useState<NovoMonitoramento>({
-    termo: '',
-    fontes: [],
-    frequencia: 'horaria',
-    notificar_email: false,
-    notificar_whatsapp: false,
+  const [processos, setProcessos] = useState<ProcessoMonitorado[]>(MOCK_PROCESSOS);
+  const [selecionado, setSelecionado] = useState<ProcessoMonitorado | null>(null);
+  const [showUpload, setShowUpload] = useState(false);
+  const [busca, setBusca] = useState('');
+  const [filtroStatus, setFiltroStatus] = useState<'todos' | StatusMon>('todos');
+
+  const processosFiltrados = processos.filter((p) => {
+    const matchStatus = filtroStatus === 'todos' || p.status === filtroStatus;
+    const matchBusca = !busca || p.cnj.includes(busca);
+    return matchStatus && matchBusca;
   });
 
-  const handleToggleFonte = (fonte: string) => {
-    setNovoMonitoramento((prev) => ({
-      ...prev,
-      fontes: prev.fontes.includes(fonte)
-        ? prev.fontes.filter((f) => f !== fonte)
-        : [...prev.fontes, fonte],
-    }));
-  };
-
-  const handleCriarMonitoramento = () => {
-    if (!novoMonitoramento.termo.trim() || novoMonitoramento.fontes.length === 0) {
-      return;
-    }
-
-    const novoMon: Monitoramento = {
-      id: `mon-${String(monitoramentos.length + 1).padStart(3, '0')}`,
-      termo: novoMonitoramento.termo,
-      fontes_ativadas: novoMonitoramento.fontes,
-      frequencia: novoMonitoramento.frequencia,
-      total_matches_24h: 0,
-      total_matches_7d: 0,
-      status: 'ativo',
-      ultima_atualizacao: new Date(),
-    };
-
-    setMonitoramentos((prev) => [novoMon, ...prev]);
-    setShowModal(false);
-    setNovoMonitoramento({
-      termo: '',
-      fontes: [],
-      frequencia: 'horaria',
-      notificar_email: false,
-      notificar_whatsapp: false,
-    });
-  };
-
-  const handleToggleStatus = (id: string) => {
-    setMonitoramentos((prev) =>
-      prev.map((mon) =>
-        mon.id === id
-          ? {
-              ...mon,
-              status: mon.status === 'ativo' ? 'pausado' : 'ativo',
-              ultima_atualizacao: new Date(),
-            }
-          : mon
+  const handleToggle = (id: string) => {
+    setProcessos((prev) =>
+      prev.map((p) =>
+        p.id === id
+          ? { ...p, status: p.status === 'ativo' ? 'pausado' : 'ativo' }
+          : p
       )
     );
   };
 
-  const handleExcluir = (id: string) => {
-    setMonitoramentos((prev) => prev.filter((mon) => mon.id !== id));
+  const handleEncerrar = (id: string) => {
+    setProcessos((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, status: 'encerrado' } : p))
+    );
   };
 
-  const frequenciaLabel = (freq: string) => {
-    const labels: Record<string, string> = {
-      'real-time': 'Tempo real',
-      horaria: '1h',
-      '4h': '4h',
-      diaria: 'Diária',
-    };
-    return labels[freq] || freq;
-  };
+  const totalAtivos = processos.filter((p) => p.status === 'ativo').length;
+  const totalPausados = processos.filter((p) => p.status === 'pausado').length;
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Monitoramento de Movimentações</h1>
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-brand">
+            Monitoramento de Andamentos
+          </h1>
+          <p className="text-sm text-neutral-500 font-light mt-1">
+            Acompanhe processos específicos por CNJ. Adicione via Caixa de Entrada,
+            Documentos ou upload em lote.
+          </p>
+        </div>
         <Button
-          onClick={() => setShowModal(true)}
+          onClick={() => setShowUpload(true)}
           className="flex items-center gap-2"
         >
-          <Plus size={18} />
-          Novo monitoramento
+          <Upload size={16} />
+          Adicionar CNJs em lote
         </Button>
       </div>
 
-      <div className="flex gap-4 border-b">
-        <button
-          onClick={() => setAba('termos')}
-          className={`px-4 py-3 font-medium text-sm border-b-2 transition-colors ${
-            aba === 'termos'
-              ? 'border-primary text-primary'
-              : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          Termos monitorados ({monitoramentos.length})
-        </button>
-        <button
-          onClick={() => setAba('resultados')}
-          className={`px-4 py-3 font-medium text-sm border-b-2 transition-colors ${
-            aba === 'resultados'
-              ? 'border-primary text-primary'
-              : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          Resultados recentes
-        </button>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="p-5">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-brand-subtle rounded-md">
+              <Activity size={18} className="text-brand" />
+            </div>
+            <div>
+              <p className="text-xs text-neutral-500 font-light uppercase tracking-wide">
+                Total monitorando
+              </p>
+              <p className="text-2xl font-semibold text-brand">
+                {processos.length}
+              </p>
+            </div>
+          </div>
+        </Card>
+        <Card className="p-5">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-success-light rounded-md">
+              <Play size={18} className="text-success" />
+            </div>
+            <div>
+              <p className="text-xs text-neutral-500 font-light uppercase tracking-wide">
+                Ativos
+              </p>
+              <p className="text-2xl font-semibold text-brand">{totalAtivos}</p>
+            </div>
+          </div>
+        </Card>
+        <Card className="p-5">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-warning-light rounded-md">
+              <Pause size={18} className="text-warning" />
+            </div>
+            <div>
+              <p className="text-xs text-neutral-500 font-light uppercase tracking-wide">
+                Pausados
+              </p>
+              <p className="text-2xl font-semibold text-brand">{totalPausados}</p>
+            </div>
+          </div>
+        </Card>
       </div>
 
-      {aba === 'termos' && (
-        <Card className="overflow-hidden">
-          {monitoramentos.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-12 text-center">
-              <AlertCircle size={48} className="text-muted-foreground mb-4" />
-              <h3 className="font-semibold text-lg mb-2">
-                Nenhum monitoramento ativo
-              </h3>
-              <p className="text-sm text-muted-foreground mb-6">
-                Crie seu primeiro monitoramento para começar a acompanhar processos
-              </p>
-              <Button onClick={() => setShowModal(true)}>
-                Criar monitoramento
-              </Button>
+      <div className="flex gap-3 flex-1">
+        <Card className="w-2/5 flex flex-col overflow-hidden max-h-[calc(100vh-340px)]">
+          <div className="p-4 border-b border-neutral-200 space-y-3">
+            <div className="relative">
+              <Search
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+              />
+              <input
+                type="text"
+                placeholder="Buscar por CNJ..."
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                className="w-full pl-9 pr-3 py-2 border border-neutral-200 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand"
+              />
             </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="border-b bg-muted/50">
-                  <tr>
-                    <th className="px-6 py-3 text-left font-semibold">Termo</th>
-                    <th className="px-6 py-3 text-left font-semibold">Fontes</th>
-                    <th className="px-6 py-3 text-center font-semibold">
-                      Frequência
-                    </th>
-                    <th className="px-6 py-3 text-center font-semibold">
-                      Matches 24h
-                    </th>
-                    <th className="px-6 py-3 text-center font-semibold">
-                      Matches 7d
-                    </th>
-                    <th className="px-6 py-3 text-left font-semibold">
-                      Última atualização
-                    </th>
-                    <th className="px-6 py-3 text-center font-semibold">Status</th>
-                    <th className="px-6 py-3 text-center font-semibold">Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {monitoramentos.map((mon) => (
-                    <tr
-                      key={mon.id}
-                      className="border-b hover:bg-muted/50 transition-colors"
-                    >
-                      <td className="px-6 py-4 font-medium">{mon.termo}</td>
-                      <td className="px-6 py-4">
-                        <div className="flex gap-1 flex-wrap">
-                          {mon.fontes_ativadas.map((fonte) => (
-                            <span
-                              key={fonte}
-                              className="px-2 py-1 bg-primary/10 text-primary rounded text-xs font-medium"
-                            >
-                              {fonte}
-                            </span>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 text-center">
-                        <span className="inline-flex items-center gap-1 text-xs font-medium">
-                          <Clock size={14} />
-                          {frequenciaLabel(mon.frequencia)}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-center font-semibold">
-                        {mon.total_matches_24h}
-                      </td>
-                      <td className="px-6 py-4 text-center font-semibold">
-                        {mon.total_matches_7d}
-                      </td>
-                      <td className="px-6 py-4 text-xs text-muted-foreground">
-                        {formatDistanceToNow(mon.ultima_atualizacao, {
-                          locale: ptBR,
-                          addSuffix: true,
-                        })}
-                      </td>
-                      <td className="px-6 py-4 text-center">
-                        <span
-                          className={`px-2 py-1 rounded-full text-xs font-medium ${
-                            mon.status === 'ativo'
-                              ? 'bg-green-100 text-green-700'
-                              : 'bg-yellow-100 text-yellow-700'
-                          }`}
-                        >
-                          {mon.status === 'ativo' ? 'Ativo' : 'Pausado'}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center justify-center gap-2">
-                          <button
-                            onClick={() => handleToggleStatus(mon.id)}
-                            className="p-1.5 hover:bg-muted rounded transition-colors"
-                            title={
-                              mon.status === 'ativo' ? 'Pausar' : 'Retomar'
-                            }
-                          >
-                            {mon.status === 'ativo' ? (
-                              <Pause size={16} />
-                            ) : (
-                              <Play size={16} />
-                            )}
-                          </button>
-                          <button
-                            className="p-1.5 hover:bg-muted rounded transition-colors"
-                            title="Editar"
-                          >
-                            <Edit2 size={16} />
-                          </button>
-                          <button
-                            onClick={() => handleExcluir(mon.id)}
-                            className="p-1.5 hover:bg-red-100 text-red-600 rounded transition-colors"
-                            title="Excluir"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="flex bg-brand-offwhite rounded-md p-1">
+              {(['todos', 'ativo', 'pausado', 'encerrado'] as const).map((s) => (
+                <button
+                  key={s}
+                  onClick={() => setFiltroStatus(s)}
+                  className={`flex-1 px-2 py-1 text-xs rounded transition-colors capitalize ${
+                    filtroStatus === s
+                      ? 'bg-white text-brand font-semibold shadow-sm'
+                      : 'text-neutral-600 hover:text-brand font-light'
+                  }`}
+                >
+                  {s}
+                </button>
+              ))}
             </div>
-          )}
-        </Card>
-      )}
+          </div>
 
-      {aba === 'resultados' && (
-        <div className="space-y-4">
-          {resultadosRecentes.length === 0 ? (
-            <Card className="flex flex-col items-center justify-center p-12 text-center">
-              <AlertCircle size={48} className="text-muted-foreground mb-4" />
-              <h3 className="font-semibold text-lg mb-2">
-                Nenhum resultado recente
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                Os matches dos monitoramentos aparecerão aqui
-              </p>
-            </Card>
-          ) : (
-            resultadosRecentes.map((resultado) => (
-              <Card
-                key={resultado.id}
-                className="p-4 hover:shadow-md transition-shadow cursor-pointer"
-              >
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <h4 className="font-semibold text-sm mb-2">
-                      {resultado.termo}
-                    </h4>
-                    <div className="space-y-1 text-xs text-muted-foreground">
-                      <div>
-                        <span className="font-mono text-primary">
-                          {resultado.processo_cnj}
-                        </span>
-                      </div>
-                      <div className="flex gap-4">
-                        <span>{resultado.tribunal}</span>
-                        <span>{resultado.fonte}</span>
-                      </div>
-                    </div>
+          <div className="flex-1 overflow-y-auto">
+            {processosFiltrados.length === 0 ? (
+              <div className="p-8">
+                <EmptyState
+                  illustration="empty"
+                  title="Nenhum processo monitorado"
+                  description="Adicione CNJs em lote ou ative o monitoramento de processos pela Caixa de Entrada."
+                  compact
+                />
+              </div>
+            ) : (
+              processosFiltrados.map((p) => (
+                <button
+                  key={p.id}
+                  onClick={() => setSelecionado(p)}
+                  className={`w-full text-left p-4 border-b border-neutral-100 transition-colors ${
+                    selecionado?.id === p.id
+                      ? 'bg-brand-subtle border-l-2 border-l-brand'
+                      : 'hover:bg-brand-offwhite/50'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2 mb-1">
+                    <code className="text-xs font-mono font-semibold text-brand truncate">
+                      {p.cnj}
+                    </code>
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wide flex-shrink-0 ${
+                        p.status === 'ativo'
+                          ? 'bg-success-light text-success-foreground'
+                          : p.status === 'pausado'
+                          ? 'bg-warning-light text-warning-foreground'
+                          : 'bg-neutral-200 text-neutral-600'
+                      }`}
+                    >
+                      {p.status}
+                    </span>
                   </div>
-                  <div className="text-right">
-                    <p className="text-xs text-muted-foreground">
-                      {formatDistanceToNow(resultado.data_match, {
+                  <p className="text-[11px] text-neutral-500 font-light mb-2">
+                    {p.tribunal} ·{' '}
+                    {p.total_andamentos} andamento
+                    {p.total_andamentos !== 1 ? 's' : ''}
+                  </p>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] text-neutral-500 font-light">
+                      Último: {p.ultimo_andamento_tipo}
+                    </span>
+                    <span className="text-[10px] text-neutral-400 font-light">
+                      {formatDistanceToNow(p.ultimo_andamento_em, {
                         locale: ptBR,
                         addSuffix: true,
                       })}
+                    </span>
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+        </Card>
+
+        <div className="flex-1">
+          {selecionado ? (
+            <Card className="h-full flex flex-col overflow-hidden max-h-[calc(100vh-340px)]">
+              <div className="p-5 border-b border-neutral-200">
+                <div className="flex items-start justify-between mb-3">
+                  <div>
+                    <code className="text-base font-mono font-semibold text-brand">
+                      {selecionado.cnj}
+                    </code>
+                    <p className="text-xs text-neutral-500 font-light mt-1">
+                      {selecionado.tribunal} · Ativado em{' '}
+                      {format(selecionado.ativado_em, "dd 'de' MMM yyyy", {
+                        locale: ptBR,
+                      })}{' '}
+                      · Origem: {selecionado.origem}
                     </p>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="mt-3 text-xs"
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => handleToggle(selecionado.id)}
+                      className="px-3 py-1.5 text-xs rounded border border-neutral-200 hover:bg-brand-offwhite text-brand flex items-center gap-1.5 font-medium"
                     >
-                      Ver na caixa
-                    </Button>
+                      {selecionado.status === 'ativo' ? (
+                        <>
+                          <Pause size={12} /> Pausar
+                        </>
+                      ) : (
+                        <>
+                          <Play size={12} /> Retomar
+                        </>
+                      )}
+                    </button>
+                    <button
+                      onClick={() => handleEncerrar(selecionado.id)}
+                      className="px-3 py-1.5 text-xs rounded border border-danger/30 hover:bg-danger-light text-danger flex items-center gap-1.5 font-medium"
+                    >
+                      <XCircle size={12} /> Encerrar
+                    </button>
                   </div>
                 </div>
-              </Card>
-            ))
-          )}
-        </div>
-      )}
-
-      {showModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center"
-          onClick={() => setShowModal(false)}
-        >
-          <Card
-            className="w-full max-w-md mx-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="p-6 border-b flex items-center justify-between">
-              <h2 className="text-lg font-bold">Novo monitoramento</h2>
-              <button
-                onClick={() => setShowModal(false)}
-                className="p-1 hover:bg-muted rounded"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-6">
-              <div>
-                <label className="block text-sm font-medium mb-2">Termo</label>
-                <input
-                  type="text"
-                  value={novoMonitoramento.termo}
-                  onChange={(e) =>
-                    setNovoMonitoramento((prev) => ({
-                      ...prev,
-                      termo: e.target.value,
-                    }))
-                  }
-                  placeholder="Ex: Execução de Sentença"
-                  className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm"
-                />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium mb-3">Fontes</label>
-                <div className="space-y-2">
-                  {FONTES_DISPONIVEIS.map((fonte) => (
-                    <label
-                      key={fonte}
-                      className="flex items-center gap-2 cursor-pointer p-2 hover:bg-muted rounded"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={novoMonitoramento.fontes.includes(fonte)}
-                        onChange={() => handleToggleFonte(fonte)}
-                        className="rounded border-gray-300"
-                      />
-                      <span className="text-sm">{fonte}</span>
-                    </label>
+              <div className="flex-1 overflow-y-auto p-5">
+                <h3 className="text-sm font-semibold text-brand mb-4">
+                  Linha do tempo de andamentos
+                </h3>
+                <div className="space-y-4">
+                  {gerarAndamentos(selecionado.cnj).map((a, i) => (
+                    <div key={a.id} className="flex gap-4">
+                      <div className="flex flex-col items-center">
+                        <div className="w-2 h-2 rounded-full bg-brand mt-1.5" />
+                        {i < 7 && (
+                          <div className="w-px flex-1 bg-neutral-200 mt-1" />
+                        )}
+                      </div>
+                      <div className="flex-1 pb-4">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-sm font-semibold text-brand">
+                            {a.tipo}
+                          </span>
+                          <span className="text-[11px] text-neutral-500 font-light">
+                            {format(a.data, "dd 'de' MMM yyyy, HH:mm", {
+                              locale: ptBR,
+                            })}
+                          </span>
+                        </div>
+                        <p className="text-xs text-neutral-700 font-light mb-2">
+                          {a.descricao}
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <span className="px-1.5 py-0.5 bg-brand-subtle text-brand text-[10px] font-semibold rounded">
+                            {a.fonte}
+                          </span>
+                          {a.tem_documento && (
+                            <button className="text-[11px] text-brand hover:underline flex items-center gap-1 font-medium">
+                              <Download size={11} /> Baixar documento
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                   ))}
                 </div>
               </div>
+            </Card>
+          ) : (
+            <Card className="h-full flex items-center justify-center max-h-[calc(100vh-340px)]">
+              <EmptyState
+                illustration="empty"
+                title="Selecione um processo"
+                description="Clique em um processo da lista para ver a linha do tempo de andamentos."
+                compact
+              />
+            </Card>
+          )}
+        </div>
+      </div>
 
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  Frequência
-                </label>
-                <select
-                  value={novoMonitoramento.frequencia}
-                  onChange={(e) =>
-                    setNovoMonitoramento((prev) => ({
-                      ...prev,
-                      frequencia: e.target.value as any,
-                    }))
-                  }
-                  className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm"
-                >
-                  <option value="real-time">Tempo real</option>
-                  <option value="horaria">1 hora</option>
-                  <option value="4h">4 horas</option>
-                  <option value="diaria">Diária</option>
-                </select>
-              </div>
+      {showUpload && <UploadModal onClose={() => setShowUpload(false)} />}
+    </div>
+  );
+}
 
-              <div className="space-y-3 border-t pt-4">
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={novoMonitoramento.notificar_email}
-                    onChange={(e) =>
-                      setNovoMonitoramento((prev) => ({
-                        ...prev,
-                        notificar_email: e.target.checked,
-                      }))
-                    }
-                    className="rounded border-gray-300"
-                  />
-                  <span className="text-sm">
-                    Notificar por e-mail quando houver match
-                  </span>
-                </label>
+function UploadModal({ onClose }: { onClose: () => void }) {
+  const [etapa, setEtapa] = useState<'input' | 'validacao' | 'confirmado'>(
+    'input'
+  );
+  const [input, setInput] = useState('');
 
-                <label className="flex items-center gap-3 cursor-pointer opacity-50">
-                  <input
-                    type="checkbox"
-                    disabled
-                    className="rounded border-gray-300"
-                  />
-                  <span className="text-sm flex items-center gap-2">
-                    Notificar por WhatsApp
-                    <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full">
-                      Requer plano Pro+
-                    </span>
-                  </span>
-                </label>
-              </div>
+  const handleValidar = () => {
+    setEtapa('validacao');
+  };
+
+  const handleConfirmar = () => {
+    setEtapa('confirmado');
+    setTimeout(onClose, 1500);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-brand/40 backdrop-blur-sm flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-lg shadow-xl w-full max-w-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-6 py-4 border-b border-neutral-200 flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-brand">
+            Adicionar CNJs em lote
+          </h2>
+          <button
+            onClick={onClose}
+            className="p-1 hover:bg-brand-offwhite rounded"
+          >
+            <X size={16} className="text-neutral-500" />
+          </button>
+        </div>
+
+        {etapa === 'input' && (
+          <div className="p-6 space-y-4">
+            <p className="text-sm text-neutral-600 font-light">
+              Cole uma lista de CNJs (um por linha) ou faça upload de um arquivo CSV.
+              O sistema valida o formato antes de confirmar a importação.
+            </p>
+
+            <div className="border-2 border-dashed border-neutral-300 rounded-lg p-6 text-center hover:border-brand transition-colors cursor-pointer bg-brand-offwhite/40">
+              <Upload size={28} className="mx-auto text-brand mb-2" />
+              <p className="text-sm font-medium text-brand">
+                Clique para enviar um arquivo CSV
+              </p>
+              <p className="text-[11px] text-neutral-500 font-light mt-1">
+                ou arraste e solte aqui
+              </p>
             </div>
 
-            <div className="p-6 border-t flex gap-2">
-              <Button
-                variant="outline"
-                className="flex-1"
-                onClick={() => setShowModal(false)}
-              >
+            <div className="relative">
+              <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-2 text-[11px] text-neutral-500 font-light uppercase tracking-wide">
+                ou cole manualmente
+              </span>
+              <hr className="border-neutral-200" />
+            </div>
+
+            <textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              rows={6}
+              placeholder="0001234-56.2024.8.26.0100&#10;0008765-43.2024.8.19.0001&#10;..."
+              className="w-full px-3 py-2 border border-neutral-200 rounded-md text-sm font-mono bg-white focus:outline-none focus:ring-2 focus:ring-brand"
+            />
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={onClose}>
                 Cancelar
               </Button>
-              <Button
-                onClick={handleCriarMonitoramento}
-                disabled={!novoMonitoramento.termo.trim() || novoMonitoramento.fontes.length === 0}
-                className="flex-1"
-              >
-                Criar
+              <Button onClick={handleValidar} disabled={!input.trim()}>
+                Validar lista
               </Button>
             </div>
-          </Card>
-        </div>
-      )}
+          </div>
+        )}
+
+        {etapa === 'validacao' && (
+          <div className="p-6 space-y-4">
+            <p className="text-sm text-neutral-600 font-light">
+              Relatório de validação. Revise antes de confirmar a importação.
+            </p>
+
+            <div className="space-y-2">
+              <div className="flex items-center gap-3 p-3 bg-success-muted border border-success/20 rounded-md">
+                <CheckCircle2 size={18} className="text-success" />
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-success-foreground">
+                    18 CNJs válidos
+                  </p>
+                  <p className="text-[11px] text-success-foreground/70 font-light">
+                    Serão adicionados ao monitoramento.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 p-3 bg-warning-muted border border-warning/20 rounded-md">
+                <AlertCircle size={18} className="text-warning" />
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-warning-foreground">
+                    3 CNJs já presentes
+                  </p>
+                  <p className="text-[11px] text-warning-foreground/70 font-light">
+                    Serão ignorados sem erro.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 p-3 bg-danger-muted border border-danger/20 rounded-md">
+                <XCircle size={18} className="text-danger" />
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-danger-foreground">
+                    2 CNJs com formato inválido
+                  </p>
+                  <p className="text-[11px] text-danger-foreground/70 font-light">
+                    Rejeitados: linha 5, linha 12.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => setEtapa('input')}>
+                Voltar
+              </Button>
+              <Button onClick={handleConfirmar}>
+                Confirmar importação de 18 CNJs
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {etapa === 'confirmado' && (
+          <div className="p-10 text-center space-y-3">
+            <div className="mx-auto w-12 h-12 rounded-full bg-success-light flex items-center justify-center">
+              <CheckCircle2 size={28} className="text-success" />
+            </div>
+            <p className="text-base font-semibold text-brand">
+              18 processos adicionados ao monitoramento
+            </p>
+            <p className="text-xs text-neutral-500 font-light">
+              Você começará a receber andamentos nas próximas horas.
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

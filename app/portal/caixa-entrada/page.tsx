@@ -10,8 +10,10 @@ import {
   ChevronDown,
   Copy,
   Check,
+  Activity,
+  Bell,
 } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow, format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -19,11 +21,53 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Timeline } from '@/components/ui/timeline';
 import { mockProcessos, Processo } from '@/lib/mocks/processos';
 
+interface ProcessoComMovimentacoes {
+  cnj: string;
+  tribunal: string;
+  novos_andamentos: number;
+  ultimo_tipo: string;
+  ultima_data: Date;
+}
+
+const MOCK_MOVIMENTACOES: ProcessoComMovimentacoes[] = [
+  {
+    cnj: '0001234-56.2024.8.26.0100',
+    tribunal: 'TJ-SP',
+    novos_andamentos: 3,
+    ultimo_tipo: 'Intimação',
+    ultima_data: new Date(Date.now() - 2 * 3600 * 1000),
+  },
+  {
+    cnj: '0008765-43.2024.8.19.0001',
+    tribunal: 'TJ-RJ',
+    novos_andamentos: 1,
+    ultimo_tipo: 'Despacho',
+    ultima_data: new Date(Date.now() - 1 * 24 * 3600 * 1000),
+  },
+  {
+    cnj: '0009999-11.2024.8.13.0001',
+    tribunal: 'TJ-MG',
+    novos_andamentos: 5,
+    ultimo_tipo: 'Sentença',
+    ultima_data: new Date(Date.now() - 3 * 24 * 3600 * 1000),
+  },
+  {
+    cnj: '0005678-90.2023.5.02.0011',
+    tribunal: 'TRT-2',
+    novos_andamentos: 2,
+    ultimo_tipo: 'Decisão',
+    ultima_data: new Date(Date.now() - 6 * 24 * 3600 * 1000),
+  },
+];
+
 type SortOrder = 'desc' | 'asc';
 type FilterType = 'all' | string;
 
 export default function CaixaEntradaPage() {
+  const [aba, setAba] = useState<'novos' | 'movimentacoes'>('novos');
   const [selectedProcesso, setSelectedProcesso] = useState<Processo | null>(null);
+  const [selectedMov, setSelectedMov] = useState<ProcessoComMovimentacoes | null>(null);
+  const [monitorados, setMonitorados] = useState<Record<string, boolean>>({});
   const [leitura, setLeitura] = useState<Record<string, boolean>>({});
   const [arquivado, setArquivado] = useState<Record<string, boolean>>({});
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
@@ -103,9 +147,9 @@ export default function CaixaEntradaPage() {
 
   const getAndamentoColor = (tipo: string) => {
     if (tipo === 'Citação' || tipo === 'Intimação') {
-      return 'bg-red-100 text-red-700 border-red-200';
+      return 'bg-danger-light text-danger-foreground border-danger/20';
     }
-    return 'bg-gray-100 text-gray-700 border-gray-200';
+    return 'bg-brand-subtle text-brand border-brand/15';
   };
 
   const getAndamentoIndicator = (tipo: string) => {
@@ -135,9 +179,118 @@ export default function CaixaEntradaPage() {
     );
   }
 
+  if (aba === 'movimentacoes') {
+    return (
+      <div className="space-y-4">
+        <AbasHeader aba={aba} setAba={setAba} novosCount={novos} movCount={MOCK_MOVIMENTACOES.length} />
+        <div className="flex gap-6 h-[calc(100vh-180px)]">
+          <Card className="w-[40%] flex flex-col overflow-hidden">
+            <div className="p-4 border-b border-neutral-200">
+              <p className="text-xs text-neutral-500 font-light">
+                Processos monitorados com andamentos novos desde o último acesso.
+              </p>
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              {MOCK_MOVIMENTACOES.map((p) => (
+                <button
+                  key={p.cnj}
+                  onClick={() => setSelectedMov(p)}
+                  className={`w-full text-left p-4 border-b border-neutral-100 transition-colors ${
+                    selectedMov?.cnj === p.cnj
+                      ? 'bg-brand-subtle border-l-2 border-l-brand'
+                      : 'hover:bg-brand-offwhite/50'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2 mb-1">
+                    <code className="text-xs font-mono font-semibold text-brand truncate">
+                      {p.cnj}
+                    </code>
+                    <span className="px-1.5 py-0.5 bg-brand text-white text-[10px] font-semibold rounded-full">
+                      {p.novos_andamentos} novo{p.novos_andamentos !== 1 ? 's' : ''}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-neutral-500 font-light mb-2">
+                    {p.tribunal}
+                  </p>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] text-neutral-600 font-medium">
+                      Último: {p.ultimo_tipo}
+                    </span>
+                    <span className="text-[10px] text-neutral-400 font-light">
+                      {formatDistanceToNow(p.ultima_data, {
+                        locale: ptBR,
+                        addSuffix: true,
+                      })}
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </Card>
+
+          <div className="flex-1">
+            {selectedMov ? (
+              <Card className="h-full flex flex-col overflow-hidden">
+                <div className="p-5 border-b border-neutral-200">
+                  <code className="text-base font-mono font-semibold text-brand">
+                    {selectedMov.cnj}
+                  </code>
+                  <p className="text-xs text-neutral-500 font-light mt-1">
+                    {selectedMov.tribunal} · {selectedMov.novos_andamentos} andamento(s) novo(s)
+                  </p>
+                </div>
+                <div className="flex-1 overflow-y-auto p-5">
+                  <h3 className="text-sm font-semibold text-brand mb-4">
+                    Linha do tempo
+                  </h3>
+                  <div className="space-y-4">
+                    {Array.from({ length: 6 }).map((_, i) => (
+                      <div key={i} className="flex gap-4">
+                        <div className="flex flex-col items-center">
+                          <div className={`w-2 h-2 rounded-full mt-1.5 ${i < selectedMov.novos_andamentos ? 'bg-brand' : 'bg-neutral-300'}`} />
+                          {i < 5 && <div className="w-px flex-1 bg-neutral-200 mt-1" />}
+                        </div>
+                        <div className="flex-1 pb-4">
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-sm font-semibold text-brand">
+                              {['Intimação', 'Despacho', 'Citação', 'Sentença', 'Decisão', 'Outros'][i]}
+                            </span>
+                            {i < selectedMov.novos_andamentos && (
+                              <span className="px-1.5 py-0.5 bg-brand text-white text-[9px] font-semibold rounded uppercase">
+                                Novo
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-neutral-700 font-light">
+                            Movimentação registrada em {format(new Date(Date.now() - (i + 1) * 24 * 3600 * 1000), "dd 'de' MMM yyyy", { locale: ptBR })}.
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </Card>
+            ) : (
+              <Card className="h-full flex items-center justify-center">
+                <EmptyState
+                  illustration="empty"
+                  title="Selecione um processo"
+                  description="Veja a linha do tempo completa de andamentos."
+                  compact
+                />
+              </Card>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex gap-6 h-[calc(100vh-120px)]">
-      <div className="w-[40%] flex flex-col border rounded-lg bg-card overflow-hidden">
+    <div className="space-y-4">
+      <AbasHeader aba={aba} setAba={setAba} novosCount={novos} movCount={MOCK_MOVIMENTACOES.length} />
+      <div className="flex gap-6 h-[calc(100vh-180px)]">
+      <div className="w-[40%] flex flex-col border border-neutral-200 rounded-lg bg-white overflow-hidden">
         <div className="p-4 border-b space-y-4">
           <div className="flex items-center justify-between">
             <div className="text-sm">
@@ -239,7 +392,7 @@ export default function CaixaEntradaPage() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
                     {!statusLeitura[processo.id] && (
-                      <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0" />
+                      <div className="w-2 h-2 bg-brand rounded-full flex-shrink-0" />
                     )}
                     <code className="text-xs font-mono font-semibold truncate">
                       {processo.cnj}
@@ -257,7 +410,7 @@ export default function CaixaEntradaPage() {
                       {processo.tipo_andamento}
                     </span>
                     {getAndamentoIndicator(processo.tipo_andamento) && (
-                      <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-semibold">
+                      <span className="text-xs bg-warning-light text-warning-foreground px-2 py-0.5 rounded-full font-semibold ring-1 ring-warning/30">
                         PRAZO CORRENDO
                       </span>
                     )}
@@ -339,6 +492,26 @@ export default function CaixaEntradaPage() {
             </div>
 
             <div className="px-6 pt-4 flex gap-2 border-b pb-4">
+              <Button
+                size="sm"
+                onClick={() => {
+                  setMonitorados((p) => ({ ...p, [selectedProcesso.id]: true }));
+                }}
+                disabled={monitorados[selectedProcesso.id]}
+                className="flex items-center gap-2"
+              >
+                {monitorados[selectedProcesso.id] ? (
+                  <>
+                    <Check size={16} />
+                    <span className="text-xs">Monitorando</span>
+                  </>
+                ) : (
+                  <>
+                    <Bell size={16} />
+                    <span className="text-xs">Ativar Monitoramento</span>
+                  </>
+                )}
+              </Button>
               <Button
                 size="sm"
                 variant="outline"
@@ -448,6 +621,70 @@ export default function CaixaEntradaPage() {
             />
           </Card>
         )}
+      </div>
+      </div>
+    </div>
+  );
+}
+
+function AbasHeader({
+  aba,
+  setAba,
+  novosCount,
+  movCount,
+}: {
+  aba: 'novos' | 'movimentacoes';
+  setAba: (a: 'novos' | 'movimentacoes') => void;
+  novosCount: number;
+  movCount: number;
+}) {
+  return (
+    <div className="flex items-center justify-between">
+      <div>
+        <h1 className="text-2xl font-semibold text-brand">Caixa de Entrada</h1>
+        <p className="text-sm text-neutral-500 font-light mt-1">
+          Ponto de chegada de todos os processos descobertos pelo pipeline.
+        </p>
+      </div>
+      <div className="flex bg-white border border-neutral-200 rounded-md p-1">
+        <button
+          onClick={() => setAba('novos')}
+          className={`px-4 py-1.5 text-sm rounded transition-colors flex items-center gap-2 ${
+            aba === 'novos'
+              ? 'bg-brand text-white font-semibold'
+              : 'text-neutral-600 hover:text-brand font-light'
+          }`}
+        >
+          Novos Processos
+          {novosCount > 0 && (
+            <span
+              className={`px-1.5 py-0.5 text-[10px] font-semibold rounded-full ${
+                aba === 'novos' ? 'bg-white text-brand' : 'bg-brand text-white'
+              }`}
+            >
+              {novosCount}
+            </span>
+          )}
+        </button>
+        <button
+          onClick={() => setAba('movimentacoes')}
+          className={`px-4 py-1.5 text-sm rounded transition-colors flex items-center gap-2 ${
+            aba === 'movimentacoes'
+              ? 'bg-brand text-white font-semibold'
+              : 'text-neutral-600 hover:text-brand font-light'
+          }`}
+        >
+          Movimentações
+          {movCount > 0 && (
+            <span
+              className={`px-1.5 py-0.5 text-[10px] font-semibold rounded-full ${
+                aba === 'movimentacoes' ? 'bg-white text-brand' : 'bg-brand-secondary text-white'
+              }`}
+            >
+              {movCount}
+            </span>
+          )}
+        </button>
       </div>
     </div>
   );
