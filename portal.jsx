@@ -56,59 +56,101 @@ function PortalCaixa({ goto }) {
    PORTAL — MONITORAMENTO
    ==================================================================== */
 function PortalMonit({ goto }) {
+  const rows = [
+    { num: '0034521-08.2024.8.26.0224', tribunal: 'TJ-SP', ativadoLabel: 'há 2 dias',  status: 'ativo',   andamentos: 4, ultimoEvento: 'Publicação',         ultimoData: '01/06/2026' },
+    { num: '7001122-33.2025.5.02.0011', tribunal: 'TRT-2', ativadoLabel: 'há 3 dias',  status: 'ativo',   andamentos: 2, ultimoEvento: 'Audiência designada', ultimoData: '29/05/2026' },
+    { num: '0012398-76.2024.8.26.0577', tribunal: 'TJ-SP', ativadoLabel: 'há 5 dias',  status: 'ativo',   andamentos: 2, ultimoEvento: 'Decisão',             ultimoData: '27/05/2026' },
+    { num: '0045612-90.2024.8.13.0702', tribunal: 'TJ-MG', ativadoLabel: 'há 1 sem',   status: 'pausado', andamentos: 2, ultimoEvento: 'Juntada de petição', ultimoData: '21/05/2026' },
+    { num: '0011223-44.2022.8.26.0114', tribunal: 'TJ-SP', ativadoLabel: 'há 3 sem',   status: 'ativo',   andamentos: 2, ultimoEvento: 'Sentença',            ultimoData: '10/05/2026' },
+  ];
+
+  const Select = ({ label }) => (
+    <button className="btn btn-secondary btn-sm" style={{
+      padding: '8px 12px', fontSize: 13, fontWeight: 500,
+      background: 'var(--sbk-branco)', borderColor: 'var(--sbk-border)',
+      color: 'var(--sbk-fg-1)', gap: 10,
+    }}>
+      {label}
+      <SBKIcon name="chevron_d" size={14}/>
+    </button>
+  );
+
   return (
     <div className="fade-in">
       <div className="page-head">
         <div>
-          <div className="eyebrow">Portal</div>
-          <h1 className="page-title">Monitoramento</h1>
-          <div className="page-sub">312 processos sob observação · 99% tribunais ativos</div>
+          <div className="eyebrow">Acompanhamento</div>
+          <h1 className="page-title">Monitoramento de Andamentos</h1>
+          <div className="page-sub" style={{ maxWidth: 640 }}>
+            Gerencie os processos que você acompanha. Adicione processos por CNJ
+            sem depender da descoberta via Busca por Termos.
+          </div>
         </div>
-        <button className="btn btn-primary"><SBKIcon name="plus" size={14}/>Novo monitoramento</button>
+        <button className="btn btn-primary"><SBKIcon name="upload" size={14}/>Adicionar CNJs</button>
       </div>
 
-      <div className="grid-3" style={{ marginBottom: 16 }}>
-        <div className="card card-pad">
-          <div className="eyebrow" style={{ marginBottom: 10 }}>Saúde da carteira</div>
-          <div style={{ display:'flex', alignItems:'baseline', gap: 8, marginBottom: 14 }}>
-            <span style={{ fontFamily:'var(--sbk-font-display)', fontSize: 36, fontWeight: 600, letterSpacing:'-0.02em' }}>97%</span>
-            <span style={{ fontSize: 12, color:'var(--sbk-verde-claro)', fontWeight: 600 }}>↗ +2pp</span>
-          </div>
-          <div className="prog" style={{ height: 8 }}><div style={{ width:'97%' }}/></div>
+      <div style={{ display:'flex', alignItems:'center', gap: 10, marginBottom: 14, flexWrap:'wrap' }}>
+        <div style={{ position:'relative', flex:'0 0 320px' }}>
+          <span style={{ position:'absolute', left: 12, top:'50%', transform:'translateY(-50%)', color:'var(--sbk-fg-4)' }}>
+            <SBKIcon name="search" size={14}/>
+          </span>
+          <input
+            type="text"
+            placeholder="Buscar por CNJ..."
+            style={{
+              width: '100%',
+              padding: '9px 12px 9px 34px',
+              border: '1px solid var(--sbk-border)',
+              borderRadius: 8,
+              background: 'var(--sbk-branco)',
+              fontSize: 13,
+              color: 'var(--sbk-fg-1)',
+              outline: 'none',
+              fontFamily: 'inherit',
+            }}
+          />
         </div>
-        <SBKMetric label="Capturas hoje" value="84" delta="+12% vs ontem" deltaTone="pos" spark={MOCK.spark.capt} sparkColor="#0A5A52"/>
-        <SBKMetric label="Falhas pendentes" value="3" delta="reprocessando" deltaTone="warn"/>
+        <Select label="Tribunal"/>
+        <Select label="Status"/>
+        <Select label="Período de ativação"/>
       </div>
 
       <div className="card" style={{ overflow:'hidden' }}>
-        <div style={{ padding:'14px 18px', borderBottom:'1px solid var(--sbk-border)',
-          display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-          <h3 style={{ margin:0, fontSize: 14, fontWeight: 600 }}>Processos monitorados</h3>
-          <div style={{ display:'flex', gap:6 }}>
-            {['Todos','Com mov.','Sem mov.'].map((f,i)=>(
-              <button key={f} className={`btn btn-sm ${i===0?'btn-primary':'btn-ghost'}`}>{f}</button>
-            ))}
-          </div>
-        </div>
         <table className="tbl">
           <thead><tr>
-            <th>CNJ</th><th>Tribunal</th><th>Última mov.</th><th>Risco</th><th>Status</th>
+            <th>Processo</th>
+            <th>Tribunal</th>
+            <th>Status</th>
+            <th>Andamentos</th>
+            <th>Último andamento</th>
+            <th style={{ width: 90 }}></th>
           </tr></thead>
           <tbody>
-            {MOCK.processes.slice(0,6).map(p=>(
-              <tr key={p.num}>
-                <td className="mono" style={{ fontSize:12 }}>{p.num}</td>
-                <td><span className="tag" style={{ background:'var(--sbk-grey-100)', color:'var(--sbk-fg-2)' }}>{p.tribunal}</span></td>
-                <td style={{ fontSize:12.5, color:'var(--sbk-fg-3)' }}>{p.updated}</td>
+            {rows.map(r=>(
+              <tr key={r.num}>
                 <td>
-                  <div style={{ display:'flex', alignItems:'center', gap: 8 }}>
-                    <div className="prog" style={{ width: 60 }}>
-                      <div style={{ width: p.risk+'%', background: p.risk>70?'var(--sbk-danger)':p.risk>50?'var(--sbk-warning)':'var(--sbk-verde-claro)' }}/>
-                    </div>
-                    <span className="mono" style={{ fontSize: 11.5 }}>{p.risk}%</span>
+                  <div className="mono" style={{ fontSize: 12.5, color:'var(--sbk-fg-1)', fontWeight: 500 }}>{r.num}</div>
+                  <div style={{ fontSize: 11.5, color:'var(--sbk-fg-3)', marginTop: 3 }}>ativado {r.ativadoLabel}</div>
+                </td>
+                <td style={{ fontSize: 13, color:'var(--sbk-fg-2)' }}>{r.tribunal}</td>
+                <td><SBKStatus state={r.status}/></td>
+                <td className="mono" style={{ fontSize: 13, color:'var(--sbk-fg-1)', fontWeight: 500 }}>{r.andamentos}</td>
+                <td>
+                  <div style={{ fontSize: 13, color:'var(--sbk-fg-1)' }}>{r.ultimoEvento}</div>
+                  <div className="mono" style={{ fontSize: 11.5, color:'var(--sbk-fg-3)', marginTop: 3 }}>{r.ultimoData}</div>
+                </td>
+                <td>
+                  <div style={{ display:'flex', gap: 4, justifyContent:'flex-end' }}>
+                    <button className="btn btn-ghost btn-sm" title={r.status==='pausado'?'Retomar':'Pausar'}
+                      style={{ padding: 6, color:'var(--sbk-fg-3)' }}>
+                      <SBKIcon name={r.status==='pausado'?'play':'pause'} size={14}/>
+                    </button>
+                    <button className="btn btn-ghost btn-sm" title="Remover"
+                      style={{ padding: 6, color:'var(--sbk-fg-3)' }}>
+                      <SBKIcon name="x" size={14}/>
+                    </button>
                   </div>
                 </td>
-                <td><SBKStatus state={p.status}/></td>
               </tr>
             ))}
           </tbody>
