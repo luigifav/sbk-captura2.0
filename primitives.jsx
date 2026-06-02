@@ -79,6 +79,7 @@ const StatusBadge = ({ state }) => {
     'pendente':      { c: 's-neutral',     l: 'Pendente' },
     'ativo':         { c: 's-entregue',    l: 'Ativo' },
     'inativo':       { c: 's-neutral',     l: 'Inativo' },
+    'pausado':       { c: 's-falha-cap',   l: 'Pausado' },
     'suspenso':      { c: 's-falha-cap',   l: 'Suspenso' },
   };
   const x = map[state] || { c: 's-neutral', l: state };
